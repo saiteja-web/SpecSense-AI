@@ -2,8 +2,8 @@ import json
 import logging
 import google.generativeai as genai
 from typing import Optional
-from backend.core.config import settings
-from backend.core.models import ExtractedConstraints
+from core.config import settings
+from core.models import ExtractedConstraints
 
 # Configure Gemini once at module level
 genai.configure(api_key=settings.gemini_api_key)

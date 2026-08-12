@@ -1,5 +1,5 @@
 from typing import Optional
-from backend.core.models import Product
+from core.models import Product
 
 
 class ReviewEnricher:
@@ -39,3 +39,7 @@ class ReviewEnricher:
         for product in products:
             snippets[product.product_id] = self.enrich_product(product)
         return snippets
+
+    def get_review_snippet(self, product: Product) -> Optional[str]:
+        """Get review snippet for a product (alias for enrich_product)."""
+        return self.enrich_product(product)

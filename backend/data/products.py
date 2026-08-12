@@ -2,8 +2,8 @@ import pandas as pd
 import logging
 from pathlib import Path
 from typing import List, Optional, Dict
-from backend.core.models import Product
-from backend.core.config import settings
+from core.models import Product
+from core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -159,3 +159,8 @@ class ProductCatalog:
     def categories(self) -> List[str]:
         """Available categories."""
         return list(self._products_by_category.keys())
+
+    @property
+    def loaded(self) -> bool:
+        """Check if catalog is loaded with products."""
+        return len(self._products) > 0
