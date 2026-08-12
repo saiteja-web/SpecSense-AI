@@ -1,12 +1,17 @@
 import pandas as pd
+import logging
 from pathlib import Path
 from typing import List, Optional, Dict
 from backend.core.models import Product
 from backend.core.config import settings
 
+logger = logging.getLogger(__name__)
+
 
 class ProductCatalog:
     """Loads and provides access to the product catalog."""
+
+    REQUIRED_COLUMNS = ['product_id', 'name', 'category', 'brand', 'price', 'description']
 
     def __init__(self, catalog_path: Optional[str] = None):
         """Initialize catalog with optional custom path."""
@@ -22,48 +27,85 @@ class ProductCatalog:
 
     def _load_catalog(self) -> None:
         """Load and parse product catalog from CSV."""
-        df = pd.read_csv(self._catalog_path)
+        try:
+            df = pd.read_csv(self._catalog_path)
+        except FileNotFoundError as e:
+            logger.error(f"Product catalog file not found: {self._catalog_path}")
+            raise FileNotFoundError(f"Product catalog file not found: {self._catalog_path}") from e
 
-        for _, row in df.iterrows():
-            # Parse specifications string into dict
-            specs = self._parse_specifications(row.get('specifications', ''))
+        # Validate required columns
+        missing_columns = [col for col in self.REQUIRED_COLUMNS if col not in df.columns]
+        if missing_columns:
+            logger.error(f"Missing required columns: {missing_columns}")
+            raise KeyError(f"Missing required columns in product catalog: {missing_columns}")
 
-            # Parse features from comma-separated string
-            features = self._parse_features(row.get('features', ''))
+        # Use to_dict('records') for better performance than iterrows()
+        records = df.to_dict('records')
 
-            product = Product(
-                product_id=int(row['product_id']),
-                name=str(row['name']),
-                category=str(row['category']),
-                brand=str(row['brand']),
-                price=int(row['price']),
-                description=str(row['description']),
-                specifications=specs,
-                features=features,
-                rating=float(row.get('rating', 0)),
-                stock_count=int(row.get('stock_count', 0))
-            )
+        for row in records:
+            try:
+                # Parse specifications string into dict
+                specs = self._parse_specifications(row.get('specifications', ''))
 
-            self._products.append(product)
-            self._products_by_id[product.product_id] = product
+                # Parse features from comma-separated string
+                features = self._parse_features(row.get('features', ''))
 
-            # Index by category
-            if product.category not in self._products_by_category:
-                self._products_by_category[product.category] = []
-            self._products_by_category[product.category].append(product)
+                product = Product(
+                    product_id=int(row['product_id']),
+                    name=str(row['name']),
+                    category=str(row['category']),
+                    brand=str(row['brand']),
+                    price=int(row['price']),
+                    description=str(row['description']),
+                    specifications=specs,
+                    features=features,
+                    rating=float(row.get('rating', 0)),
+                    stock_count=int(row.get('stock_count', 0))
+                )
+
+                self._products.append(product)
+                self._products_by_id[product.product_id] = product
+
+                # Index by category
+                if product.category not in self._products_by_category:
+                    self._products_by_category[product.category] = []
+                self._products_by_category[product.category].append(product)
+
+            except (ValueError, KeyError) as e:
+                logger.warning(f"Skipping invalid product row: {e}. Row data: {row}")
+                continue
 
     def _parse_specifications(self, spec_str: str) -> Dict[str, str]:
-        """Parse specifications string into dictionary."""
+        """Parse specifications string into dictionary.
+
+        Expected format: "Display: 11.6-inch, Storage: 64GB, RAM: 12GB"
+
+        Handles edge cases:
+        - Empty or None strings
+        - Missing colons (skips invalid entries)
+        - Whitespace trimming
+        - Empty keys or values (skips invalid entries)
+        """
         specs = {}
-        if pd.isna(spec_str) or not spec_str:
+        if pd.isna(spec_str) or not spec_str or not isinstance(spec_str, str):
             return specs
 
         # Format: "Display: 11.6-inch, Storage: 64GB, RAM: 12GB"
         parts = spec_str.split(', ')
         for part in parts:
-            if ': ' in part:
-                key, value = part.split(': ', 1)
-                specs[key.strip()] = value.strip()
+            if ': ' not in part:
+                # Skip malformed entries (no colon separator)
+                continue
+
+            key, value = part.split(': ', 1)
+            key = key.strip()
+            value = value.strip()
+
+            # Skip empty keys or values
+            if not key or not value:
+                continue
+
+            specs[key] = value
 
         return specs
 
