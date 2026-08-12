@@ -1,8 +1,14 @@
 import json
+import logging
 import google.generativeai as genai
 from typing import Optional
 from backend.core.config import settings
 from backend.core.models import ExtractedConstraints
+
+# Configure Gemini once at module level
+genai.configure(api_key=settings.gemini_api_key)
+
+logger = logging.getLogger(__name__)
 
 
 class ParserService:
@@ -10,7 +16,6 @@ class ParserService:
 
     def __init__(self):
         """Initialize parser with Gemini client."""
-        genai.configure(api_key=settings.gemini_api_key)
         self.model = genai.GenerativeModel(settings.gemini_model)
         self._system_prompt = self._build_system_prompt()
 
@@ -98,6 +103,8 @@ Respond ONLY with valid JSON. No markdown formatting."""
             )
 
         except (json.JSONDecodeError, Exception) as e:
+            # Log error for debugging while falling back gracefully
+            logger.error(f"Failed to parse query: {query}. Error: {e}")
             # Fallback: return empty constraints
             return ExtractedConstraints(
                 inferred_category=category_hint,
@@ -109,6 +116,20 @@ Respond ONLY with valid JSON. No markdown formatting."""
         query: str,
         category_hint: Optional[str] = None
     ) -> ExtractedConstraints:
-        """Synchronous wrapper for parse_query."""
+        """Synchronous wrapper for parse_query.
+
+        WARNING: This method should ONLY be called from synchronous contexts.
+        Do not call this method from within an already-running async context
+        (e.g., inside an async function or event loop), as asyncio.run() cannot
+        be called when an event loop is already running. For async contexts,
+        use the async parse_query method directly.
+
+        Args:
+            query: Natural language product preference query
+            category_hint: Optional category hint to guide parsing
+
+        Returns:
+            ExtractedConstraints with parsed information
+        """
         import asyncio
         return asyncio.run(self.parse_query(query, category_hint))
