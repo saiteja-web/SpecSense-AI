@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p /Users/saiteja/Projects/SpaceSence_AI/docs/superpowers/specs)",
+      "Bash(cp ~/Downloads/product_catalog.csv /Users/saiteja/Projects/SpaceSence_AI/data/)",
+      "Bash(cp ~/Downloads/user_profiles.csv /Users/saiteja/Projects/SpaceSence_AI/data/)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ],
+    "additionalDirectories": [
+      "/Users/saiteja/Projects/SpaceSence_AI/docs/superpowers"
+    ]
+  }
+}
