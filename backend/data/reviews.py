@@ -11,6 +11,10 @@ class ReviewEnricher:
         For MVP: Generate snippet based on rating + top features.
         Extensible for: external review API, scraped reviews, etc.
         """
+        # Handle null/zero ratings - no reviews yet
+        if product.rating is None or product.rating == 0.0:
+            return "No reviews yet"
+
         if product.rating >= 4.5:
             rating_desc = "Excellent"
         elif product.rating >= 4.0:
