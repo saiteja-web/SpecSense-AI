@@ -1,8 +1,16 @@
-fastapi==0.109.0
-uvicorn[standard]==0.27.0
-pydantic==2.5.3
-pydantic-settings==2.1.0
-python-dotenv==1.0.0
-pandas==2.2.0
-google-generativeai==0.3.2
-httpx==0.26.0
+# Web framework for building REST APIs with async support
+fastapi>=0.115.0
+# ASGI server to run FastAPI applications with standard extras
+uvicorn[standard]>=0.30.0
+# Data validation and parsing library using Python type annotations
+pydantic>=2.9.0
+# Settings management extension for Pydantic (environment variables, config files)
+pydantic-settings>=2.4.0
+# Load environment variables from .env files
+python-dotenv>=1.0.0
+# Data manipulation and analysis library for structured data operations
+pandas>=2.2.0
+# Google AI SDK for accessing Gemini generative AI models
+google-generativeai>=0.8.0
+# Modern async HTTP client with HTTP/2 support and sync/async interfaces
+httpx>=0.27.0
